@@ -9,6 +9,8 @@
 
 namespace baranov
 {
+  constexpr double half = 0.5;
+
   void validateScaleFactor(double factor)
   {
     if (!std::isfinite(factor) || factor <= 0.0)
@@ -116,7 +118,7 @@ namespace baranov
       const point_t& second = vertices_[1];
       const point_t& third = vertices_[2];
       const double cross = (second.x - first.x) * (third.y - first.y) - (second.y - first.y) * (third.x - first.x);
-      return std::abs(cross) * 0.5;
+      return std::abs(cross) * half;
     }
 
     rectangle_t getFrameRect() const override
@@ -127,7 +129,7 @@ namespace baranov
       const double top = std::max({vertices_[0].y, vertices_[1].y, vertices_[2].y});
       const double width = right - left;
       const double height = top - bottom;
-      return {width, height, {left + width * 0.5, bottom + height * 0.5}};
+      return {width, height, {left + width * half, bottom + height * half}};
     }
 
     void move(const point_t& pos) override
@@ -205,7 +207,6 @@ namespace baranov
 
   void printShapes(std::ostream& out, const Shape* const* shapes, const char* const* names, std::size_t count)
   {
-    const double half = 0.5;
     const rectangle_t first = shapes[0]->getFrameRect();
     double left = first.pos.x - first.width * half;
     double right = first.pos.x + first.width * half;
