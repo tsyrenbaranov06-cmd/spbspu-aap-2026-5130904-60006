@@ -31,27 +31,23 @@ namespace baranov
         throw std::invalid_argument("Invalid rectangle");
       }
     }
-
     double getArea() const override
     {
       return frame_.width * frame_.height;
     }
-
     rectangle_t getFrameRect() const override
     {
       return frame_;
     }
-
     void move(const point_t& pos) override
     {
       frame_.pos = pos;
     }
-
     void move(double dx, double dy) override
     {
-      move({frame_.pos.x + dx, frame_.pos.y + dy});
+      frame_.pos.x += dx;
+      frame_.pos.y += dy;
     }
-
     void scale(double factor) override
     {
       validateScaleFactor(factor);
@@ -63,40 +59,12 @@ namespace baranov
     rectangle_t frame_;
   };
 
-  class Square: public Shape
+  class Square: public Rectangle
   {
   public:
     Square(const point_t& pos, double side):
-      rectangle_(pos, side, side)
+      Rectangle(pos, side, side)
     {}
-
-    double getArea() const override
-    {
-      return rectangle_.getArea();
-    }
-
-    rectangle_t getFrameRect() const override
-    {
-      return rectangle_.getFrameRect();
-    }
-
-    void move(const point_t& pos) override
-    {
-      rectangle_.move(pos);
-    }
-
-    void move(double dx, double dy) override
-    {
-      rectangle_.move(dx, dy);
-    }
-
-    void scale(double factor) override
-    {
-      rectangle_.scale(factor);
-    }
-
-  private:
-    Rectangle rectangle_;
   };
 
   class Triangle: public Shape
@@ -111,16 +79,13 @@ namespace baranov
         throw std::invalid_argument("Invalid triangle");
       }
     }
-
     double getArea() const override
     {
-      const point_t& first = vertices_[0];
-      const point_t& second = vertices_[1];
-      const point_t& third = vertices_[2];
-      const double cross = (second.x - first.x) * (third.y - first.y) - (second.y - first.y) * (third.x - first.x);
-      return std::abs(cross) * half;
+      const point_t& a = vertices_[0];
+      const point_t& b = vertices_[1];
+      const point_t& c = vertices_[2];
+      return std::abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) * half;
     }
-
     rectangle_t getFrameRect() const override
     {
       const double left = std::min({vertices_[0].x, vertices_[1].x, vertices_[2].x});
@@ -131,13 +96,11 @@ namespace baranov
       const double height = top - bottom;
       return {width, height, {left + width * half, bottom + height * half}};
     }
-
     void move(const point_t& pos) override
     {
       const point_t center = getCenter();
       move(pos.x - center.x, pos.y - center.y);
     }
-
     void move(double dx, double dy) override
     {
       for (point_t& vertex : vertices_)
@@ -146,7 +109,6 @@ namespace baranov
         vertex.y += dy;
       }
     }
-
     void scale(double factor) override
     {
       validateScaleFactor(factor);
@@ -183,12 +145,10 @@ namespace baranov
     for (std::size_t i = 0; i < count; ++i)
     {
       Shape& shape = *shapes[i];
-      const point_t frame_before = shape.getFrameRect().pos;
-      const point_t target{frame_before.x + (frame_before.x - pivot.x) * (factor - 1.0),
-          frame_before.y + (frame_before.y - pivot.y) * (factor - 1.0)};
+      const point_t before = shape.getFrameRect().pos;
       shape.scale(factor);
-      const point_t frame_after = shape.getFrameRect().pos;
-      shape.move(target.x - frame_after.x, target.y - frame_after.y);
+      const point_t after = shape.getFrameRect().pos;
+      shape.move(pivot.x + (before.x - pivot.x) * factor - after.x, pivot.y + (before.y - pivot.y) * factor - after.y);
       const rectangle_t frame = shape.getFrameRect();
       const double area = shape.getArea();
       if (!std::isfinite(frame.pos.x) || !std::isfinite(frame.pos.y) || !std::isfinite(frame.width)
@@ -205,7 +165,7 @@ namespace baranov
         << " width=" << frame.width << " height=" << frame.height;
   }
 
-  void printShapes(std::ostream& out, const Shape* const* shapes, const char* const* names, std::size_t count)
+  void printShapes(std::ostream& out, const Shape* const* shapes, std::size_t count)
   {
     const rectangle_t first = shapes[0]->getFrameRect();
     double left = first.pos.x - first.width * half;
@@ -213,22 +173,19 @@ namespace baranov
     double bottom = first.pos.y - first.height * half;
     double top = first.pos.y + first.height * half;
     double total_area = 0.0;
-
     for (std::size_t i = 0; i < count; ++i)
     {
-      const Shape& shape = *shapes[i];
-      const rectangle_t frame = shape.getFrameRect();
-      const double area = shape.getArea();
+      const rectangle_t frame = shapes[i]->getFrameRect();
+      const double area = shapes[i]->getArea();
       total_area += area;
       left = std::min(left, frame.pos.x - frame.width * half);
       right = std::max(right, frame.pos.x + frame.width * half);
       bottom = std::min(bottom, frame.pos.y - frame.height * half);
       top = std::max(top, frame.pos.y + frame.height * half);
-      out << names[i] << " area=" << area << ' ';
+      out << "Shape " << i + 1 << " area=" << area << ' ';
       printFrame(out, frame);
       out << '\n';
     }
-
     const rectangle_t total_frame{
         right - left, top - bottom, {left + (right - left) * half, bottom + (top - bottom) * half}};
     out << "Total area=" << total_area << '\n' << "Total frame ";
@@ -253,13 +210,10 @@ int main()
     const baranov::point_t triangle_third{2.0, 2.0};
     baranov::Triangle triangle(triangle_first, triangle_second, triangle_third);
     baranov::Shape* const shapes[] = {&rectangle, &square, &triangle};
-    const char* const names[] = {"Rectangle", "Square", "Triangle"};
     const std::size_t count = sizeof(shapes) / sizeof(shapes[0]);
-
     const int precision = 10;
     std::cout << std::setprecision(precision) << "Before scaling\n";
-    baranov::printShapes(std::cout, shapes, names, count);
-
+    baranov::printShapes(std::cout, shapes, count);
     baranov::point_t pivot{};
     double factor = 0.0;
     std::cout << "Enter x y and a positive scale factor:\n";
@@ -270,7 +224,7 @@ int main()
     }
     baranov::scaleShapes(shapes, count, pivot, factor);
     std::cout << "After scaling\n";
-    baranov::printShapes(std::cout, shapes, names, count);
+    baranov::printShapes(std::cout, shapes, count);
   }
   catch (const std::exception& error)
   {
