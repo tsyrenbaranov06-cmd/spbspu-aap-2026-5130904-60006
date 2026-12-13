@@ -14,14 +14,14 @@ int main()
     const baranov::point_t rect_center{1.0, 2.0};
     const double rect_width = 4.0;
     const double rect_height = 2.0;
-    baranov::Rectangle rectangle(rect_center, rect_width, rect_height);
+    const baranov::Rectangle rectangle(rect_center, rect_width, rect_height);
     const baranov::point_t square_center{-3.0, 1.0};
     const double square_side = 2.0;
-    baranov::Square square(square_center, square_side);
+    const baranov::Square square(square_center, square_side);
     const baranov::point_t triangle_first{2.0, -2.0};
     const baranov::point_t triangle_second{8.0, -2.0};
     const baranov::point_t triangle_third{2.0, 2.0};
-    baranov::Triangle triangle(triangle_first, triangle_second, triangle_third);
+    const baranov::Triangle triangle(triangle_first, triangle_second, triangle_third);
     baranov::CompositeShape figures;
     figures.append(rectangle);
     figures.append(square);
