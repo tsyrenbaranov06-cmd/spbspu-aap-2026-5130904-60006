@@ -2,10 +2,10 @@
 #include <exception>
 #include <iomanip>
 #include <iostream>
-#include <rectangle.hpp>
-#include <square.hpp>
-#include <triangle.hpp>
-#include <shape-utilities.hpp>
+#include "../common/rectangle.hpp"
+#include "../common/square.hpp"
+#include "../common/triangle.hpp"
+#include "../common/shape-utilities.hpp"
 
 int main()
 {
@@ -51,3 +51,4 @@ int main()
   }
   return 0;
 }
+
